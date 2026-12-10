@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://fugpwgvhimfhxxtjqcxrs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_5Y7ds1IcGBq6dy4fjCsfQQ_r1UmzTd5";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -125,7 +126,6 @@ const POSTS_INICIALES = [
   }
 ];
 
-
 tabLogin.addEventListener("click", () => {
   tabLogin.classList.add("activa");
   tabRegistro.classList.remove("activa");
@@ -138,9 +138,13 @@ tabRegistro.addEventListener("click", () => {
   tabRegistro.classList.add("activa");
   tabLogin.classList.remove("activa");
   formRegistro.classList.remove("oculto");
+  formLogin.classList.add("oculto");
+  authMensaje.textContent = "";
+});
 
+formRegistro.addEventListener("submit", async (e) => {
+  e.preventDefault();
   const usuarioInput = document.getElementById("reg-usuario").value.trim();
-```
   const password = document.getElementById("reg-password").value;
   const rango = document.getElementById("reg-rango").value;
 
@@ -181,7 +185,15 @@ tabRegistro.addEventListener("click", () => {
       }]);
 
     if (perfilError) {
-      formLogin.addEventListener("submit", async (e) => {
+      console.error("Error guardando perfil:", perfilError);
+    }
+  }
+
+  formRegistro.reset();
+  authMensaje.textContent = "Cuenta creada. Ya puedes iniciar sesión o entrar.";
+});
+
+formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
   const usuarioInput = document.getElementById("login-usuario").value.trim();
   const password = document.getElementById("login-password").value;
@@ -200,7 +212,19 @@ tabRegistro.addEventListener("click", () => {
   const { error } = await supabaseClient.auth.signInWithPassword({
     email,
     password
-  btnLogout.addEventListener("click", async () => {
+  });
+
+  if (error) {
+    authMensaje.textContent = `Error al iniciar sesión: ${error.message}`;
+    return;
+  }
+
+  formLogin.reset();
+  authMensaje.textContent = "";
+  await mostrarApp();
+});
+
+btnLogout.addEventListener("click", async () => {
   await cerrarSesionSupabase();
   if (typeof mostrarAuth === "function") {
     mostrarAuth();
@@ -219,30 +243,6 @@ cambiarRangoSelect.addEventListener("change", async () => {
 
   aplicarEstiloRango(badgeRangoActual, nuevoRango);
 });
-  }
-
-  guardarSesionNombre(usuario);
-  formLogin.reset();
-  authMensaje.textContent = "";
-  mostrarApp();
-});
-
-btnLogout.addEventListener("click", () => {
-  localStorage.removeItem(CLAVE_SESION);
-  mostrarAuth();
-});
-
-cambiarRangoSelect.addEventListener("change", () => {
-  const nuevoRango = cambiarRangoSelect.value;
-  const nombre = obtenerSesionNombre();
-  if (!nombre) return;
-
-  const usuarios = obtenerUsuarios().map((u) =>
-    u.usuario === nombre ? { ...u, rango: nuevoRango } : u
-  );
-  guardarUsuarios(usuarios);
-  aplicarEstiloRango(badgeRangoActual, nuevoRango);
-});
 
 inputArchivo.addEventListener("change", () => {
   const archivo = inputArchivo.files[0];
@@ -256,7 +256,34 @@ inputArchivo.addEventListener("change", () => {
   }
 
   const esVideo = archivo.type.startsWith("video/");
-  formSubir.addEventListener("submit", async (e) => {
+  const esImagen = archivo.type.startsWith("image/");
+
+  if (!esVideo && !esImagen) {
+    alert("Selecciona un clip de video o una imagen.");
+    inputArchivo.value = "";
+    return;
+  }
+
+  if (archivo.size > 6 * 1024 * 1024) {
+    alert("Para pruebas locales en el navegador, usa un clip de menos de 6 MB.");
+    inputArchivo.value = "";
+    return;
+  }
+
+  const lector = new FileReader();
+  lector.onload = () => {
+    archivoData = lector.result;
+    tipoArchivo = esVideo ? "video" : "image";
+    nombreArchivoEl.textContent = archivo.name;
+    previewBox.classList.remove("oculto");
+    previewBox.innerHTML = esVideo
+      ? `<video src="${archivoData}" controls preload="metadata"></video>`
+      : `<img src="${archivoData}" alt="Vista previa del clip" />`;
+  };
+  lector.readAsDataURL(archivo);
+});
+
+formSubir.addEventListener("submit", async (e) => {
   e.preventDefault();
   const userObj = await obtenerUsuarioActivo();
   if (!userObj) return;
@@ -298,10 +325,7 @@ inputArchivo.addEventListener("change", () => {
   nombreArchivoEl.textContent = "Ningún archivo elegido";
   previewBox.classList.add("oculto");
   previewBox.innerHTML = "";
-
-
-
-  renderizarFeed();
+  await renderizarFeed();
 });
 
 filtroRangoSelect.addEventListener("change", renderizarFeed);
@@ -326,29 +350,27 @@ async function renderizarFeed() {
     const card = document.createElement("article");
     card.className = "vc-card";
 
-    const mediaHTML =
-      post.tipo === "video"
-        ? `<video src="${post.media}" controls preload="metadata"></video>`
-        : `<img src="${post.media}" alt="${post.titulo}" loading="lazy" />`;
+    const mediaHTML = post.tipo === "video"
+      ? `<video src="${post.media}" controls preload="metadata"></video>`
+      : `<img src="${post.media}" alt="${post.titulo}" loading="lazy" />`;
 
-    const comentariosHTML = post.comentarios
-      .map((c) => `<div class="vc-comentario"><strong>@${c.autor}</strong>${c.texto}</div>`)
+    const comentariosHTML = (post.comentarios || [])
+      .map((c) => `<div class="vc-comentario"><strong>@${c.autor}</strong> ${c.texto}</div>`)
       .join("");
 
-    const btnBorrar =
-      post.autor === usuarioActual
-        ? `<button type="button" class="btn-secundario btn-borrar">Borrar</button>`
-        : "";
+    const btnBorrar = post.autor === usuarioActual
+      ? `<button type="button" class="btn-secundario btn-borrar">Borrar</button>`
+      : "";
 
     const claseLatido = post.id === ultimoLikeId ? "animar-latido" : "";
 
     card.innerHTML = `
       <div class="vc-post-top">
         <div class="vc-autor">
-          <div class="vc-avatar">${post.autor.charAt(0).toUpperCase()}</div>
+          <div class="vc-avatar">${(post.autor || "?").charAt(0).toUpperCase()}</div>
           <div>
             <strong>@${post.autor}</strong>
-            <div class="vc-fecha">${post.fecha}</div>
+            <div class="vc-fecha">${post.fecha || ""}</div>
           </div>
         </div>
         <div class="vc-badges-der">
@@ -356,22 +378,18 @@ async function renderizarFeed() {
           <span class="rango-badge">${post.rango}</span>${btnBorrar}
         </div>
       </div>
-
       <div class="vc-media">
         ${mediaHTML}
       </div>
-
       <div class="vc-acciones">
         <button type="button" class="btn-like ${post.liked ? "liked" : ""} ${claseLatido}">
-          <span class="corazon">${post.liked ? "♥" : "♡"}</span> ${post.likes}
+          <span class="corazon">${post.liked ? "♥" : "♡"}</span> ${post.likes || 0}
         </button>
       </div>
-
       <div class="vc-caption">
         <span class="vc-titulo-clip">${post.titulo}</span>
-        <strong>@${post.autor}</strong>${post.caption}
+        <strong>@${post.autor}</strong> ${post.caption || ""}
       </div>
-
       <div class="vc-comentarios">
         ${comentariosHTML}
         <form class="vc-form-com">
@@ -385,43 +403,40 @@ async function renderizarFeed() {
     aplicarEstiloRango(badgePost, post.rango);
 
     card.querySelector(".btn-like").addEventListener("click", async () => {
-  post.liked = !post.liked;
-  post.likes += post.liked ? 1 : -1;
-  ultimoLikeId = post.id;
-  await supabaseClient
-    .from(TABLA_CLIPS)
-    .update({ likes: post.likes, liked: post.liked })
-    .eq("id", post.id);
-  await renderizarFeed();
-});
-```[cite: 23]
+      post.liked = !post.liked;
+      post.likes = (post.likes || 0) + (post.liked ? 1 : -1);
+      ultimoLikeId = post.id;
+      await supabaseClient
+        .from(TABLA_CLIPS)
+        .update({ likes: post.likes, liked: post.liked })
+        .eq("id", post.id);
+      await renderizarFeed();
+    });
+
     const borrarBtn = card.querySelector(".btn-borrar");
     if (borrarBtn) {
-  borrarBtn.addEventListener("click", async () => {
-    await supabaseClient
-      .from(TABLA_CLIPS)
-      .delete()
-      .eq("id", post.id);
-    await renderizarFeed();
-  });
-}
-```[cite: 22]
+      borrarBtn.addEventListener("click", async () => {
+        await supabaseClient
+          .from(TABLA_CLIPS)
+          .delete()
+          .eq("id", post.id);
+        await renderizarFeed();
+      });
     }
 
-   card.querySelector(".vc-form-com").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const input = e.target.querySelector("input");
-  const texto = input.value.trim();
-  if (!texto) return;
-  const autorCom = userObj ? userObj.usuario : "jugador";
-  const nuevosComentarios = [...(post.comentarios || []), { autor: autorCom, texto }];
-  await supabaseClient
-    .from(TABLA_CLIPS)
-    .update({ comentarios: nuevosComentarios })
-    .eq("id", post.id);
-  await renderizarFeed();
-});
-```[cite: 22]
+    card.querySelector(".vc-form-com").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = e.target.querySelector("input");
+      const texto = input.value.trim();
+      if (!texto) return;
+      const autorCom = userObj ? userObj.usuario : "jugador";
+      const nuevosComentarios = [...(post.comentarios || []), { autor: autorCom, texto }];
+      await supabaseClient
+        .from(TABLA_CLIPS)
+        .update({ comentarios: nuevosComentarios })
+        .eq("id", post.id);
+      await renderizarFeed();
+    });
 
     feedLista.appendChild(card);
   });
@@ -447,7 +462,7 @@ async function mostrarApp() {
 
   authScreen.classList.add("oculto");
   appScreen.classList.remove("oculto");
-  renderizarFeed();
+  await renderizarFeed();
 }
 
 crearFondo();

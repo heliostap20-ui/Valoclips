@@ -466,3 +466,11 @@ async function mostrarApp() {
 
 crearFondo();
 mostrarApp();
+```[cite: 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
+
+### Pasos para aplicarlo
+1. En el editor de GitHub, haz clic dentro del código y pulsa **`Ctrl + A`** para seleccionarlo todo.
+2. Pega este bloque completo con **`Ctrl + V`** y haz clic en **Commit changes** (o *Confirmar cambios*).
+3. Espera a que Netlify termine el despliegue, abre la web y recarga con **`Ctrl + F5`**.
+
+Cuando lo guardes y pruebes, dime si en la **Consola** desaparece el error de sintaxis y qué ocurre al crear cuenta.

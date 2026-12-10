@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValoClips · Red Social de Valorant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- PANTALLA DE INICIO DE SESIÓN Y REGISTRO -->
+  <section id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="valo-tag">PROTOCOLO SOCIAL · VALORANT</div>
+      <h1 class="brand-logo">ValoClips</h1>
+      <p class="auth-sub">Crea tu cuenta o inicia sesión para subir tus jugadas</p>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab activa">Iniciar sesión</button>
+        <button type="button" id="tab-registro" class="auth-tab">Crear cuenta</button>
+      </div>
+
+      <form id="form-login" class="auth-form">
+        <label>
+          Riot ID / Usuario
+          <input type="text" id="login-usuario" placeholder="ej. JettMain" required />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" id="login-password" placeholder="Tu contraseña" required />
+        </label>
+        <button type="submit" class="btn-primario">Entrar al feed</button>
+      </form>
+
+      <form id="form-registro" class="auth-form oculto">
+        <label>
+          Elige tu usuario
+          <input type="text" id="reg-usuario" placeholder="ej. SovaLineups" required />
+        </label>
+        <label>
+          Crea una contraseña
+          <input type="password" id="reg-password" minlength="4" placeholder="Mínimo 4 caracteres" required />
+        </label>
+        <label>
+          Tu rango en Valorant
+          <select id="reg-rango">
+            <option value="Hierro">Hierro</option>
+            <option value="Bronce">Bronce</option>
+            <option value="Plata">Plata</option>
+            <option value="Oro" selected>Oro</option>
+            <option value="Platino">Platino</option>
+            <option value="Diamante">Diamante</option>
+            <option value="Ascendente">Ascendente</option>
+            <option value="Inmortal">Inmortal</option>
+            <option value="Radiante">Radiante</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-primario">Crear cuenta y entrar</button>
+      </form>
+
+      <p id="auth-mensaje" class="auth-mensaje"></p>
+    </div>
+  </section>
+
+  <!-- APP PRINCIPAL DE VALOCLIPS -->
+  <div id="app-screen" class="app-wrapper oculto">
+    <header class="vc-header">
+      <div class="vc-header-inner">
+        <span class="brand-logo">ValoClips</span>
+
+        <div class="sesion-box">
+          <span>@<strong id="sesion-usuario"></strong></span>
+          <select id="cambiar-rango" title="Cambiar tu rango">
+            <option value="Hierro">Hierro</option>
+            <option value="Bronce">Bronce</option>
+            <option value="Plata">Plata</option>
+            <option value="Oro">Oro</option>
+            <option value="Platino">Platino</option>
+            <option value="Diamante">Diamante</option>
+            <option value="Ascendente">Ascendente</option>
+            <option value="Inmortal">Inmortal</option>
+            <option value="Radiante">Radiante</option>
+          </select>
+          <button type="button" id="btn-logout" class="btn-secundario">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="vc-container">
+      <!-- Subir clip o captura de jugada -->
+      <section class="vc-card uploader-card">
+        <div class="uploader-top">
+          <h2>Subir clip o jugada</h2>
+          <span id="badge-rango-actual" class="rango-badge">Oro</span>
+        </div>
+
+        <form id="form-subir">
+          <div class="upload-row">
+            <label class="file-label">
+              🎬 Elegir clip (.mp4/.webm) o captura
+              <input type="file" id="input-archivo" accept="video/*,image/*" required />
+            </label>
+            <span id="nombre-archivo" class="nombre-archivo">Ningún archivo elegido</span>
+          </div>
+
+          <div id="preview-box" class="preview-box oculto"></div>
+
+          <div class="campos-clip">
+            <select id="input-agente">
+              <option value="Jett">Jett</option>
+              <option value="Reyna">Reyna</option>
+              <option value="Omen">Omen</option>
+              <option value="Sova">Sova</option>
+              <option value="Killjoy">Killjoy</option>
+              <option value="Raze">Raze</option>
+              <option value="Viper">Viper</option>
+              <option value="Phoenix">Phoenix</option>
+              <option value="Cypher">Cypher</option>
+              <option value="Neon">Neon</option>
+              <option value="Clove">Clove</option>
+            </select>
+
+            <input
+              type="text"
+              id="input-titulo"
+              placeholder="Ej. Ace con Sheriff en Ascent"
+              required
+            />
+          </div>
+
+          <textarea
+            id="input-caption"
+            rows="2"
+            placeholder="Cuenta cómo fue la jugada o pide consejos de tu rango..."
+          ></textarea>
+
+          <button type="submit" class="btn-primario">Publicar clip</button>
+        </form>
+      </section>
+
+      <!-- Filtro por rango -->
+      <div class="barra-filtro">
+        <label for="filtro-rango">Filtrar por rango:</label>
+        <select id="filtro-rango">
+          <option value="TODOS">Todos los rangos</option>
+          <option value="Hierro">Hierro</option>
+          <option value="Bronce">Bronce</option>
+          <option value="Plata">Plata</option>
+          <option value="Oro">Oro</option>
+          <option value="Platino">Platino</option>
+          <option value="Diamante">Diamante</option>
+          <option value="Ascendente">Ascendente</option>
+          <option value="Inmortal">Inmortal</option>
+          <option value="Radiante">Radiante</option>
+        </select>
+      </div>
+
+      <!-- Feed de clips -->
+      <section id="feed-lista" class="feed-lista"></section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

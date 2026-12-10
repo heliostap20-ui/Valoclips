@@ -29,9 +29,199 @@ const inputCaption = document.getElementById("input-caption");
 const filtroRangoSelect = document.getElementById("filtro-rango");
 const feedLista = document.getElementById("feed-lista");
 
+const regRangoSelect = document.getElementById("reg-rango");
+
 let archivoData = null;
 let tipoArchivo = null;
 let ultimoLikeId = null;
+
+const RANGOS_CONFIG = {
+  hierro: {
+    label: "Hierro",
+    color: "#6d6a64",
+    acento: "#9e9a92",
+    clase: "rango-hierro"
+  },
+  bronce: {
+    label: "Bronce",
+    color: "#a86b38",
+    acento: "#d4945c",
+    clase: "rango-bronce"
+  },
+  plata: {
+    label: "Plata",
+    color: "#aeb9c2",
+    acento: "#e2e8f0",
+    clase: "rango-plata"
+  },
+  oro: {
+    label: "Oro",
+    color: "#e5b53b",
+    acento: "#ffe082",
+    clase: "rango-oro"
+  },
+  platino: {
+    label: "Platino",
+    color: "#2bb3b1",
+    acento: "#7ef9f7",
+    clase: "rango-platino"
+  },
+  diamante: {
+    label: "Diamante",
+    color: "#b06cf0",
+    acento: "#e2b8ff",
+    clase: "rango-diamante"
+  },
+  ascendente: {
+    label: "Ascendente",
+    color: "#24b463",
+    acento: "#7cf2ae",
+    clase: "rango-ascendente"
+  },
+  inmortal: {
+    label: "Inmortal",
+    color: "#d93856",
+    acento: "#ff8da1",
+    clase: "rango-inmortal"
+  },
+  radiante: {
+    label: "Radiante",
+    color: "#f5d76e",
+    acento: "#ffffff",
+    clase: "rango-radiante"
+  }
+};
+
+function normalizarClaveRango(rango) {
+  if (!rango) return "hierro";
+  const limpia = rango
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z]/g, "")
+    .trim();
+  return RANGOS_CONFIG[limpia] ? limpia : "hierro";
+}
+
+function obtenerSvgRango(rango) {
+  const clave = normalizarClaveRango(rango);
+  const cfg = RANGOS_CONFIG[clave];
+  const c = cfg.color;
+  const a = cfg.acento;
+
+  switch (clave) {
+    case "hierro":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,2 25,8 25,20 14,26 3,20 3,8" fill="#1b1c22" stroke="${c}" stroke-width="2" />
+          <polygon points="14,7 20,14 14,21 8,14" fill="none" stroke="${a}" stroke-width="1.8" />
+        </svg>
+      `;
+    case "bronce":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,2 25,9 22,23 14,26 6,23 3,9" fill="#231914" stroke="${c}" stroke-width="2" />
+          <polygon points="14,6 19,14 14,22 9,14" fill="${c}" />
+          <circle cx="14" cy="14" r="2.2" fill="${a}" />
+        </svg>
+      `;
+    case "plata":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,2 25,11 21,24 7,24 3,11" fill="#1a2028" stroke="${c}" stroke-width="2" />
+          <polygon points="14,6 20,14 14,22 8,14" fill="none" stroke="${a}" stroke-width="1.8" />
+          <polygon points="14,9 17,14 14,19 11,14" fill="${a}" />
+        </svg>
+      `;
+    case "oro":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 25,10 23,23 14,27 5,23 3,10" fill="#261f0d" stroke="${c}" stroke-width="2" />
+          <polygon points="14,5 21,14 14,23 7,14" fill="${c}" fill-opacity="0.35" stroke="${a}" stroke-width="1.5" />
+          <polygon points="14,8 18,14 14,20 10,14" fill="${a}" />
+        </svg>
+      `;
+    case "platino":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 26,14 14,27 2,14" fill="#102527" stroke="${c}" stroke-width="2" />
+          <polygon points="14,6 21,14 14,22 7,14" fill="none" stroke="${a}" stroke-width="1.6" />
+          <polygon points="14,9 18,14 14,19 10,14" fill="${a}" />
+        </svg>
+      `;
+    case "diamante":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 26,11 21,26 7,26 2,11" fill="#1e132b" stroke="${c}" stroke-width="2" />
+          <polygon points="14,5 22,13 14,23 6,13" fill="${c}" fill-opacity="0.3" stroke="${a}" stroke-width="1.6" />
+          <polygon points="14,8 18,13.5 14,19 10,13.5" fill="${a}" />
+        </svg>
+      `;
+    case "ascendente":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 25,12 20,26 8,26 3,12" fill="#10261a" stroke="${c}" stroke-width="2" />
+          <polyline points="8,16 14,8 20,16" fill="none" stroke="${a}" stroke-width="2.2" />
+          <polygon points="14,12 17,17 14,22 11,17" fill="${a}" />
+        </svg>
+      `;
+    case "inmortal":
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 26,11 22,25 14,27 6,25 2,11" fill="#291017" stroke="${c}" stroke-width="2" />
+          <polygon points="14,5 20,14 14,23 8,14" fill="${c}" />
+          <polygon points="14,9 17,14 14,19 11,14" fill="${a}" />
+        </svg>
+      `;
+    case "radiante":
+    default:
+      return `
+        <svg class="rango-svg" viewBox="0 0 28 28" width="20" height="20" aria-hidden="true">
+          <polygon points="14,1 17,9 26,9 19,15 22,24 14,19 6,24 9,15 2,9 11,9" fill="${c}" stroke="${a}" stroke-width="1.6" />
+          <circle cx="14" cy="14" r="3" fill="${a}" />
+        </svg>
+      `;
+  }
+}
+
+function aplicarEstiloRango(elemento, rango) {
+  if (!elemento) return;
+  const clave = normalizarClaveRango(rango);
+  const cfg = RANGOS_CONFIG[clave];
+  const textoVisible = rango && rango.trim() ? rango.trim() : cfg.label;
+
+  elemento.innerHTML = `
+    <span class="rango-icono-wrap">${obtenerSvgRango(clave)}</span>
+    <span class="rango-texto">${textoVisible}</span>
+  `;
+  elemento.className = `rango-badge ${cfg.clase}`;
+  elemento.style.borderColor = cfg.color;
+  elemento.style.color = cfg.acento;
+}
+
+function asegurarPreviewRegistro() {
+  if (!regRangoSelect) return null;
+  let preview = document.getElementById("reg-rango-preview");
+  if (!preview) {
+    preview = document.createElement("div");
+    preview.id = "reg-rango-preview";
+    preview.className = "reg-rango-preview";
+    regRangoSelect.insertAdjacentElement("afterend", preview);
+  }
+  return preview;
+}
+
+function actualizarPreviewRegistro() {
+  if (!regRangoSelect) return;
+  const preview = asegurarPreviewRegistro();
+  if (!preview) return;
+  aplicarEstiloRango(preview, regRangoSelect.value);
+}
+
+if (regRangoSelect) {
+  regRangoSelect.addEventListener("change", actualizarPreviewRegistro);
+  actualizarPreviewRegistro();
+}
 
 function crearFondo() {
   if (document.querySelector(".fondo-anime")) return;
@@ -63,9 +253,17 @@ function crearFondo() {
   document.body.prepend(fondo);
 }
 
+function construirEmailDesdeUsuario(usuarioInput) {
+  if (usuarioInput.includes("@")) {
+    return usuarioInput.toLowerCase();
+  }
+  const limpio = usuarioInput.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+  return `${limpio || "jugador"}@valoclips.local`;
+}
+
 async function obtenerUsuarioActivo() {
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return null;
+  const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !user) return null;
 
   const { data: perfil } = await supabaseClient
     .from(TABLA_PERFILES)
@@ -76,10 +274,23 @@ async function obtenerUsuarioActivo() {
   const fallbackUsuario = user.user_metadata?.usuario || user.email?.split("@")[0] || "jugador";
   const fallbackRango = user.user_metadata?.rango || "Hierro";
 
+  const usuarioFinal = perfil?.usuario || fallbackUsuario;
+  const rangoFinal = perfil?.rango || fallbackRango;
+
+  if (!perfil) {
+    await supabaseClient
+      .from(TABLA_PERFILES)
+      .upsert([{
+        id: user.id,
+        usuario: usuarioFinal,
+        rango: rangoFinal
+      }], { onConflict: "id" });
+  }
+
   return {
     id: user.id,
-    usuario: perfil?.usuario || fallbackUsuario,
-    rango: perfil?.rango || fallbackRango
+    usuario: usuarioFinal,
+    rango: rangoFinal
   };
 }
 
@@ -98,14 +309,6 @@ async function obtenerPosts() {
     return POSTS_INICIALES;
   }
   return data || [];
-}
-
-function aplicarEstiloRango(elemento, rango) {
-  elemento.textContent = rango;
-  elemento.className = "rango-badge";
-  const r = rango.toLowerCase();
-  if (r === "radiante" || r === "inmortal") elemento.classList.add("radiante");
-  else if (r === "ascendente" || r === "diamante") elemento.classList.add("ascendente");
 }
 
 const POSTS_INICIALES = [
@@ -139,6 +342,7 @@ tabRegistro.addEventListener("click", () => {
   formRegistro.classList.remove("oculto");
   formLogin.classList.add("oculto");
   authMensaje.textContent = "";
+  actualizarPreviewRegistro();
 });
 
 formRegistro.addEventListener("submit", async (e) => {
@@ -152,10 +356,7 @@ formRegistro.addEventListener("submit", async (e) => {
     return;
   }
 
-  const email = usuarioInput.includes("@")
-    ? usuarioInput
-    : `${usuarioInput.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@valoclips.local`;
-
+  const email = construirEmailDesdeUsuario(usuarioInput);
   authMensaje.textContent = "Creando cuenta...";
 
   const { data, error } = await supabaseClient.auth.signUp({
@@ -177,11 +378,11 @@ formRegistro.addEventListener("submit", async (e) => {
   if (data?.user) {
     const { error: perfilError } = await supabaseClient
       .from(TABLA_PERFILES)
-      .insert([{
+      .upsert([{
         id: data.user.id,
         usuario: usuarioInput,
         rango: rango
-      }]);
+      }], { onConflict: "id" });
 
     if (perfilError) {
       console.error("Error guardando perfil:", perfilError);
@@ -189,7 +390,14 @@ formRegistro.addEventListener("submit", async (e) => {
   }
 
   formRegistro.reset();
-  authMensaje.textContent = "Cuenta creada. Ya puedes iniciar sesión o entrar.";
+  actualizarPreviewRegistro();
+
+  if (data?.session) {
+    authMensaje.textContent = "";
+    await mostrarApp();
+  } else {
+    authMensaje.textContent = "Cuenta creada. Ya puedes iniciar sesión con tu usuario o correo.";
+  }
 });
 
 formLogin.addEventListener("submit", async (e) => {
@@ -202,10 +410,7 @@ formLogin.addEventListener("submit", async (e) => {
     return;
   }
 
-  const email = usuarioInput.includes("@")
-    ? usuarioInput
-    : `${usuarioInput.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@valoclips.local`;
-
+  const email = construirEmailDesdeUsuario(usuarioInput);
   authMensaje.textContent = "Iniciando sesión...";
 
   const { error } = await supabaseClient.auth.signInWithPassword({
@@ -225,9 +430,7 @@ formLogin.addEventListener("submit", async (e) => {
 
 btnLogout.addEventListener("click", async () => {
   await cerrarSesionSupabase();
-  if (typeof mostrarAuth === "function") {
-    mostrarAuth();
-  }
+  mostrarAuth();
 });
 
 cambiarRangoSelect.addEventListener("change", async () => {
@@ -235,12 +438,20 @@ cambiarRangoSelect.addEventListener("change", async () => {
   const userObj = await obtenerUsuarioActivo();
   if (!userObj) return;
 
-  await supabaseClient
+  const { error } = await supabaseClient
     .from(TABLA_PERFILES)
-    .update({ rango: nuevoRango })
-    .eq("id", userObj.id);
+    .upsert([{
+      id: userObj.id,
+      usuario: userObj.usuario,
+      rango: nuevoRango
+    }], { onConflict: "id" });
+
+  if (error) {
+    console.error("Error actualizando rango:", error);
+  }
 
   aplicarEstiloRango(badgeRangoActual, nuevoRango);
+  await renderizarFeed();
 });
 
 inputArchivo.addEventListener("change", () => {
@@ -336,7 +547,7 @@ async function renderizarFeed() {
 
   let posts = await obtenerPosts();
   if (rangoFiltro !== "TODOS") {
-    posts = posts.filter((p) => p.rango === rangoFiltro);
+    posts = posts.filter((p) => normalizarClaveRango(p.rango) === normalizarClaveRango(rangoFiltro));
   }
 
   feedLista.innerHTML = "";
@@ -446,6 +657,7 @@ async function renderizarFeed() {
 function mostrarAuth() {
   appScreen.classList.add("oculto");
   authScreen.classList.remove("oculto");
+  actualizarPreviewRegistro();
 }
 
 async function mostrarApp() {
@@ -456,7 +668,9 @@ async function mostrarApp() {
   }
 
   sesionUsuarioEl.textContent = userObj.usuario;
-  cambiarRangoSelect.value = userObj.rango;
+  if (cambiarRangoSelect) {
+    cambiarRangoSelect.value = userObj.rango;
+  }
   aplicarEstiloRango(badgeRangoActual, userObj.rango);
 
   authScreen.classList.add("oculto");
@@ -466,11 +680,3 @@ async function mostrarApp() {
 
 crearFondo();
 mostrarApp();
-```[cite: 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
-
-### Pasos para aplicarlo
-1. En el editor de GitHub, haz clic dentro del código y pulsa **`Ctrl + A`** para seleccionarlo todo.
-2. Pega este bloque completo con **`Ctrl + V`** y haz clic en **Commit changes** (o *Confirmar cambios*).
-3. Espera a que Netlify termine el despliegue, abre la web y recarga con **`Ctrl + F5`**.
-
-Cuando lo guardes y pruebes, dime si en la **Consola** desaparece el error de sintaxis y qué ocurre al crear cuenta.

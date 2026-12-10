@@ -63,26 +63,41 @@ function crearFondo() {
   document.body.prepend(fondo);
 }
 
-function obtenerUsuarios() {
-  return JSON.parse(localStorage.getItem(CLAVE_USUARIOS) || "[]");
+async function obtenerUsuarioActivo() {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return null;
+
+  const { data: perfil } = await supabaseClient
+    .from(TABLA_PERFILES)
+    .select("usuario, rango")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const fallbackUsuario = user.user_metadata?.usuario || user.email?.split("@")[0] || "jugador";
+  const fallbackRango = user.user_metadata?.rango || "Hierro";
+
+  return {
+    id: user.id,
+    usuario: perfil?.usuario || fallbackUsuario,
+    rango: perfil?.rango || fallbackRango
+  };
 }
 
-function guardarUsuarios(lista) {
-  localStorage.setItem(CLAVE_USUARIOS, JSON.stringify(lista));
+async function cerrarSesionSupabase() {
+  await supabaseClient.auth.signOut();
 }
 
-function obtenerSesionNombre() {
-  return localStorage.getItem(CLAVE_SESION);
-}
+async function obtenerPosts() {
+  const { data, error } = await supabaseClient
+    .from(TABLA_CLIPS)
+    .select("*")
+    .order("id", { ascending: false });
 
-function guardarSesionNombre(usuario) {
-  localStorage.setItem(CLAVE_SESION, usuario);
-}
-
-function obtenerUsuarioActivo() {
-  const nombre = obtenerSesionNombre();
-  if (!nombre) return null;
-  return obtenerUsuarios().find((u) => u.usuario === nombre) || null;
+  if (error) {
+    console.error("Error cargando clips:", error);
+    return POSTS_INICIALES;
+  }
+  return data || [];
 }
 
 function aplicarEstiloRango(elemento, rango) {
@@ -110,13 +125,6 @@ const POSTS_INICIALES = [
   }
 ];
 
-function obtenerPosts() {
-  return JSON.parse(localStorage.getItem(CLAVE_POSTS) || "null") || POSTS_INICIALES;
-}
-
-function guardarPosts(lista) {
-  localStorage.setItem(CLAVE_POSTS, JSON.stringify(lista));
-}
 
 tabLogin.addEventListener("click", () => {
   tabLogin.classList.add("activa");
@@ -130,46 +138,87 @@ tabRegistro.addEventListener("click", () => {
   tabRegistro.classList.add("activa");
   tabLogin.classList.remove("activa");
   formRegistro.classList.remove("oculto");
-  formLogin.classList.add("oculto");
-  authMensaje.textContent = "";
-});
 
-formRegistro.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const usuario = document.getElementById("reg-usuario").value.trim().toLowerCase();
+  const usuarioInput = document.getElementById("reg-usuario").value.trim();
+```
   const password = document.getElementById("reg-password").value;
   const rango = document.getElementById("reg-rango").value;
 
-  if (!usuario || password.length < 4) {
-    authMensaje.textContent = "Usuario válido y contraseña de al menos 4 caracteres.";
+  if (!usuarioInput || password.length < 6) {
+    authMensaje.textContent = "Escribe un usuario o correo y una contraseña de al menos 6 caracteres.";
     return;
   }
 
-  const usuarios = obtenerUsuarios();
-  if (usuarios.some((u) => u.usuario === usuario)) {
-    authMensaje.textContent = "Ese usuario ya existe. Inicia sesión o elige otro.";
+  const email = usuarioInput.includes("@")
+    ? usuarioInput
+    : `${usuarioInput.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@valoclips.local`;
+
+  authMensaje.textContent = "Creando cuenta...";
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        usuario: usuarioInput,
+        rango: rango
+      }
+    }
+  });
+
+  if (error) {
+    authMensaje.textContent = `Error al registrar: ${error.message}`;
     return;
   }
 
-  usuarios.push({ usuario, password, rango });
-  guardarUsuarios(usuarios);
-  guardarSesionNombre(usuario);
-  formRegistro.reset();
-  authMensaje.textContent = "";
-  mostrarApp();
-});
+  if (data?.user) {
+    const { error: perfilError } = await supabaseClient
+      .from(TABLA_PERFILES)
+      .insert([{
+        id: data.user.id,
+        usuario: usuarioInput,
+        rango: rango
+      }]);
 
-formLogin.addEventListener("submit", (e) => {
+    if (perfilError) {
+      formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const usuario = document.getElementById("login-usuario").value.trim().toLowerCase();
+  const usuarioInput = document.getElementById("login-usuario").value.trim();
   const password = document.getElementById("login-password").value;
 
-  const usuarios = obtenerUsuarios();
-  const encontrada = usuarios.find((u) => u.usuario === usuario && u.password === password);
-
-  if (!encontrada) {
-    authMensaje.textContent = "Usuario o contraseña incorrectos.";
+  if (!usuarioInput || !password) {
+    authMensaje.textContent = "Escribe tu usuario o correo y tu contraseña.";
     return;
+  }
+
+  const email = usuarioInput.includes("@")
+    ? usuarioInput
+    : `${usuarioInput.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@valoclips.local`;
+
+  authMensaje.textContent = "Iniciando sesión...";
+
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  btnLogout.addEventListener("click", async () => {
+  await cerrarSesionSupabase();
+  if (typeof mostrarAuth === "function") {
+    mostrarAuth();
+  }
+});
+
+cambiarRangoSelect.addEventListener("change", async () => {
+  const nuevoRango = cambiarRangoSelect.value;
+  const userObj = await obtenerUsuarioActivo();
+  if (!userObj) return;
+
+  await supabaseClient
+    .from(TABLA_PERFILES)
+    .update({ rango: nuevoRango })
+    .eq("id", userObj.id);
+
+  aplicarEstiloRango(badgeRangoActual, nuevoRango);
+});
   }
 
   guardarSesionNombre(usuario);
@@ -207,81 +256,62 @@ inputArchivo.addEventListener("change", () => {
   }
 
   const esVideo = archivo.type.startsWith("video/");
-  const esImagen = archivo.type.startsWith("image/");
-
-  if (!esVideo && !esImagen) {
-    alert("Selecciona un clip de vídeo o una imagen.");
-    inputArchivo.value = "";
-    return;
-  }
-
-  if (archivo.size > 6 * 1024 * 1024) {
-    alert("Para pruebas locales en el navegador, usa un clip de menos de 6 MB.");
-    inputArchivo.value = "";
-    return;
-  }
-
-  const lector = new FileReader();
-  lector.onload = () => {
-    archivoData = lector.result;
-    tipoArchivo = esVideo ? "video" : "image";
-    nombreArchivoEl.textContent = archivo.name;
-    previewBox.classList.remove("oculto");
-    previewBox.innerHTML = esVideo
-      ? `<video src="${archivoData}" controls></video>`
-      : `<img src="${archivoData}" alt="Vista previa del clip" />`;
-  };
-  lector.readAsDataURL(archivo);
-});
-
-formSubir.addEventListener("submit", (e) => {
+  formSubir.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const userObj = obtenerUsuarioActivo();
+  const userObj = await obtenerUsuarioActivo();
   if (!userObj) return;
 
   if (!archivoData || !tipoArchivo) {
-    alert("Primero selecciona un clip de vídeo o imagen.");
+    alert("Primero selecciona un clip de video o imagen.");
     return;
   }
 
   const titulo = inputTitulo.value.trim();
   const caption = inputCaption.value.trim();
   const agente = inputAgente.value;
-  const posts = obtenerPosts();
 
-  posts.unshift({
-    id: Date.now(),
-    autor: userObj.usuario,
-    rango: userObj.rango,
-    agente,
-    titulo,
-    fecha: "Ahora mismo",
-    tipo: tipoArchivo,
-    media: archivoData,
-    caption,
-    likes: 0,
-    liked: false,
-    comentarios: []
-  });
+  const { error } = await supabaseClient
+    .from(TABLA_CLIPS)
+    .insert([{
+      autor: userObj.usuario,
+      rango: userObj.rango,
+      agente,
+      titulo,
+      fecha: "Ahora mismo",
+      tipo: tipoArchivo,
+      media: archivoData,
+      caption,
+      likes: 0,
+      liked: false,
+      comentarios: []
+    }]);
 
-  guardarPosts(posts);
+  if (error) {
+    console.error("Error publicando clip:", error);
+    alert(`No se pudo publicar el clip: ${error.message}`);
+    return;
+  }
+
   formSubir.reset();
   archivoData = null;
   tipoArchivo = null;
   nombreArchivoEl.textContent = "Ningún archivo elegido";
   previewBox.classList.add("oculto");
   previewBox.innerHTML = "";
+
+
+
   renderizarFeed();
 });
 
 filtroRangoSelect.addEventListener("change", renderizarFeed);
 
-function renderizarFeed() {
-  const userObj = obtenerUsuarioActivo();
+async function renderizarFeed() {
+  const userObj = await obtenerUsuarioActivo();
   const usuarioActual = userObj ? userObj.usuario : "";
   const rangoFiltro = filtroRangoSelect.value;
 
-  let posts = obtenerPosts();
+  let posts = await obtenerPosts();
   if (rangoFiltro !== "TODOS") {
     posts = posts.filter((p) => p.rango === rangoFiltro);
   }
@@ -354,32 +384,44 @@ function renderizarFeed() {
     const badgePost = card.querySelector(".vc-badges-der .rango-badge");
     aplicarEstiloRango(badgePost, post.rango);
 
-    card.querySelector(".btn-like").addEventListener("click", () => {
-      post.liked = !post.liked;
-      post.likes += post.liked ? 1 : -1;
-      ultimoLikeId = post.id;
-      guardarPosts(obtenerPosts().map((item) => (item.id === post.id ? post : item)));
-      renderizarFeed();
-    });
-
+    card.querySelector(".btn-like").addEventListener("click", async () => {
+  post.liked = !post.liked;
+  post.likes += post.liked ? 1 : -1;
+  ultimoLikeId = post.id;
+  await supabaseClient
+    .from(TABLA_CLIPS)
+    .update({ likes: post.likes, liked: post.liked })
+    .eq("id", post.id);
+  await renderizarFeed();
+});
+```[cite: 23]
     const borrarBtn = card.querySelector(".btn-borrar");
     if (borrarBtn) {
-      borrarBtn.addEventListener("click", () => {
-        const restantes = obtenerPosts().filter((p) => p.id !== post.id);
-        guardarPosts(restantes);
-        renderizarFeed();
-      });
+  borrarBtn.addEventListener("click", async () => {
+    await supabaseClient
+      .from(TABLA_CLIPS)
+      .delete()
+      .eq("id", post.id);
+    await renderizarFeed();
+  });
+}
+```[cite: 22]
     }
 
-    card.querySelector(".vc-form-com").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = e.target.querySelector("input");
-      const texto = input.value.trim();
-      if (!texto) return;
-      post.comentarios.push({ autor: usuarioActual, texto });
-      guardarPosts(obtenerPosts().map((item) => (item.id === post.id ? post : item)));
-      renderizarFeed();
-    });
+   card.querySelector(".vc-form-com").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = e.target.querySelector("input");
+  const texto = input.value.trim();
+  if (!texto) return;
+  const autorCom = userObj ? userObj.usuario : "jugador";
+  const nuevosComentarios = [...(post.comentarios || []), { autor: autorCom, texto }];
+  await supabaseClient
+    .from(TABLA_CLIPS)
+    .update({ comentarios: nuevosComentarios })
+    .eq("id", post.id);
+  await renderizarFeed();
+});
+```[cite: 22]
 
     feedLista.appendChild(card);
   });
@@ -392,8 +434,8 @@ function mostrarAuth() {
   authScreen.classList.remove("oculto");
 }
 
-function mostrarApp() {
-  const userObj = obtenerUsuarioActivo();
+async function mostrarApp() {
+  const userObj = await obtenerUsuarioActivo();
   if (!userObj) {
     mostrarAuth();
     return;

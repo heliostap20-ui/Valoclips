@@ -1,5 +1,5 @@
 const SUPABASE_URL = "https://fugpwgvhimfhxxtjqcxrs.supabase.co";
-const SUPABASE_KEY = "TU_CLAVE_ANON_DE_SUPABASE";
+const SUPABASE_KEY = "sb_publishable_5Y7ds1IcGBq6dy4fjCsfQQ_r1UmzTd5";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const TABLA_PERFILES = "Perfiles";
